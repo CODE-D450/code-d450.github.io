@@ -558,14 +558,22 @@ h3{font-weight:400;font-size:1.3rem;letter-spacing:-.025em;line-height:1.3;margi
 
 /* home composition */
 #home > .panel + .panel{margin-top:24px}
+/* 좁은 화면도 출제 범위를 맨 위로 */
+#home > .panel:nth-child(3){order:1}
+#home > #resume{order:2}
+#home > .panel:nth-child(4){order:3}
+#home > .hint{order:4}
+#home > .credit{order:5}
 @media (min-width:1024px){
   body{padding-left:max(40px,env(safe-area-inset-left,0px));padding-right:max(40px,env(safe-area-inset-right,0px));padding-top:72px}
   #home:not([hidden]){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:72px;row-gap:0;align-items:start}
-  #home > :first-child{grid-column:1;grid-row:1;position:sticky;top:72px}
-  #home > .panel:nth-child(2){grid-column:2;grid-row:1}
-  #home > .panel:nth-child(3){grid-column:2;grid-row:2;margin-top:40px}
-  #home > .hint{grid-column:1;grid-row:2;align-self:end;max-width:34ch}
-  #home > .credit{grid-column:1 / -1;grid-row:3;margin-top:72px}
+  #home > :first-child{grid-column:1;grid-row:1 / span 2;position:sticky;top:72px}
+  /* 오른쪽 열: 출제 범위 → 이어 풀기(있을 때) → 풀기 옵션 */
+  #home > .panel:nth-child(3){grid-column:2;grid-row:1;margin-top:0}
+  #home > #resume{grid-column:2;grid-row:2;margin-top:40px}
+  #home > .panel:nth-child(4){grid-column:2;grid-row:3;margin-top:40px}
+  #home > .hint{grid-column:1;grid-row:3;align-self:end;max-width:34ch}
+  #home > .credit{grid-column:1 / -1;grid-row:4;margin-top:72px}
   h1{margin-bottom:0}
 }
 @media (prefers-reduced-motion:reduce){
