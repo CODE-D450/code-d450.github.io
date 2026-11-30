@@ -648,8 +648,8 @@ body:has(#quiz:not([hidden])),body:has(#result:not([hidden])),body:has(#notes:no
   #quiz .qhead{row-gap:6px}
   #quiz .qhead .tag{flex:1 1 100%}
   #quiz #qProg{margin-left:0}
-  #quiz .qset{margin-left:auto}
-  #quiz .qkw + .qset{margin-left:8px}
+  #quiz .qset{margin-left:8px}
+  #quiz .qset:first-of-type{margin-left:auto}   /* 버튼들은 오른쪽에 한데 모은다 */
 }
 .trow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:10px 0 2px;border-top:1px solid var(--line)}
 .trow:first-child{border-top:0;padding-top:0}
