@@ -251,6 +251,29 @@ label.ck{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:.95rem
 #printArea .pans h2{font-size:12pt;margin:0 0 6pt;border-bottom:1pt solid #000;padding-bottom:3pt}
 #printArea .agrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2pt 6pt;font-size:9pt;margin-bottom:10pt}
 #printArea .aex{break-inside:avoid;margin:0 0 5pt;font-size:8.4pt}
+
+.dpdf{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.dpdf-box{width:100%;box-sizing:border-box;background:var(--paper);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.dpdf-box[hidden]{display:none}
+.dpdf-t{margin:0;font-weight:600}
+.dpdf-a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dpdf-n{margin:0;font-size:13px;color:var(--meta);line-height:1.5}
+#printArea .pdh{break-after:avoid;font-size:12.5pt;font-weight:800;margin:10pt 0 6pt;padding:3pt 7pt;background:#111;color:#fff;border-radius:3pt}
+#printArea .pdsec+.pdsec{break-before:page}
+#printArea .pdg{break-after:avoid;column-span:none;font-size:9.4pt;font-weight:700;margin:6pt 0 4pt;padding:1.5pt 5pt;background:#eee;border-radius:2pt}
+#printArea .pd{break-inside:avoid;margin:0 0 6pt;padding-bottom:5pt;border-bottom:.5pt solid #ccc}
+#printArea .pd .pn{font-weight:800;font-size:10pt}
+#printArea .pd .pp{margin-left:4pt;color:#444;font-size:8.6pt}
+#printArea .pd dl{display:grid;grid-template-columns:auto 1fr;gap:1pt 5pt;margin:2pt 0 0;font-size:8.6pt}
+#printArea .pd dt{font-weight:700;color:#555;white-space:nowrap}
+#printArea .pd dd{margin:0}
+#printArea .pd svg{display:block;width:34mm;height:auto;margin:3pt 0 0;color:#333}
+#printArea .pd .popcap,#printArea .pd .popleg{display:none}
+#printArea table.pdt{border-collapse:collapse;width:100%;font-size:8.6pt;margin:0 0 6pt}
+#printArea .pdt td,#printArea .pdt th{border:.5pt solid #999;padding:2pt 4pt;text-align:left;vertical-align:top}
+#printArea .pdt th{background:#eee}
+#printArea .pdt tr{break-inside:avoid}
+#printArea img.pdimg{width:100%;height:auto;display:block}
 #printArea .pfoot{margin-top:6pt;font-size:7.5pt;color:#777}
 
 .lawt{display:flex;flex-direction:column;gap:12px}
@@ -990,6 +1013,13 @@ window.__ptqText=(function(){
     <p class="ptitle">때리 외워</p>
     <p class="count" id="dCount"></p>
     <input type="search" id="dFind" class="kwin" placeholder="이름·부위·내용으로 찾기  예: 톰슨, 정중신경, 심포지엄" autocomplete="off" aria-label="사전에서 찾기">
+    <div class="dpdf"><button type="button" class="btn ghost" id="dPdf" aria-expanded="false">PDF로 저장</button>
+      <div id="dPdfBox" class="dpdf-box" hidden>
+        <p class="dpdf-t">PDF에 넣을 사전을 고르세요</p>
+        <div class="chips" id="dPdfSel"></div>
+        <div class="dpdf-a"><button type="button" class="lnk" id="dPdfAll">전체 선택</button><button type="button" class="btn" id="dPdfGo">PDF 만들기</button></div>
+        <p class="dpdf-n">인쇄 창이 열리면 대상(프린터)을 <b>PDF로 저장</b>으로 고르세요. 아이폰은 공유 → 프린트 → 두 손가락으로 벌려서 저장할 수 있어요.</p>
+      </div></div>
     <div id="dList" class="dlist"></div>
   </section>
   <section id="notes" hidden class="wrap" style="gap:14px">
@@ -2511,6 +2541,43 @@ $("nPlay").onclick=()=>{const ids=noteList().map(k=>KEYIDX.get(k)); if(ids.lengt
   $("prGo").onclick=()=>{ build(); close(); document.body.classList.add("printing"); setTimeout(()=>window.print(),60); };
   window.addEventListener("afterprint",()=>document.body.classList.remove("printing"));
   sync();
+})();
+
+/* ---------- 때리 외워 PDF ---------- */
+(function(){
+  const box=$("dPdfBox"), sel=$("dPdfSel"); if(!box) return;
+  const ITEMS=[["law","의료관계법규 · 누가 하나"],["horm","내분비 · 샘과 호르몬"],["lamp","광선치료등 그림"],...DICTS.map(d=>["d:"+d[0],d[0]+" 사전"])];
+  const on=new Set(ITEMS.map(x=>x[0]));
+  const draw=()=>{ sel.textContent=""; ITEMS.forEach(([k,lab])=>{ const b=el("button","tg",lab); b.type="button"; b.setAttribute("aria-pressed",on.has(k)); b.onclick=()=>{ on.has(k)?on.delete(k):on.add(k); draw(); }; sel.append(b); });
+    $("dPdfAll").textContent= on.size===ITEMS.length?"전체 해제":"전체 선택"; };
+  $("dPdf").onclick=()=>{ box.hidden=!box.hidden; $("dPdf").setAttribute("aria-expanded",!box.hidden); if(!box.hidden) draw(); };
+  $("dPdfAll").onclick=()=>{ if(on.size===ITEMS.length) on.clear(); else ITEMS.forEach(x=>on.add(x[0])); draw(); };
+  const sec=(A,title)=>{ const w=el("div","pdsec"); w.append(el("div","pdh",title)); A.append(w); return w; };
+  const table=(head,rows)=>{ const t=el("table","pdt"); const h=el("tr"); head.forEach(x=>h.append(el("th",null,x))); t.append(h);
+    rows.forEach(r=>{ const tr=el("tr"); r.forEach(c=>{ const td=el("td"); if(c&&c.nodeType) td.append(c); else td.textContent=c||""; tr.append(td); }); t.append(tr); }); return t; };
+  function build(){
+    const A=$("printArea"); A.textContent="";
+    const d=new Date(), ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;
+    const ph=el("div","ph"); ph.append(el("b",null,"PT·PR 때리 외워"), el("span",null,`${ds} · ${on.size}개 사전`)); A.append(ph);
+    if(on.has("law")){ const w=sec(A,"의료관계법규 · 누가 하나");
+      const rows=[]; LAWR.forEach(([who,sub,it])=>it.forEach(([txt,lw,yr])=>rows.push([who,txt,LAWN[lw]||lw,yr?yr+"회":""])));
+      w.append(table(["권한자","내용","법","기출"],rows)); }
+    if(on.has("horm")){ const w=sec(A,"내분비 · 샘과 호르몬");
+      const rows=[]; HORM.forEach(([g,s2,it])=>it.forEach(x=>rows.push([g,x[0],x[1],x[2],x[3],x[4]?x[4]+"회":""])));
+      w.append(table(["샘","호르몬","표적","작용","포인트","기출"],rows));
+      if(typeof HORMP!=="undefined"){ w.append(el("div","pdg","헷갈리는 짝")); w.append(table(["A","","B",""],HORMP.map(r=>[r[0],r[1],r[2],r[3]]))); } }
+    if(on.has("lamp")){ const w=sec(A,"광선치료 · 자외선등 vs 적외선등"); const i=el("img","pdimg"); i.src=LAMPIMG; i.alt="광선치료등 비교"; w.append(i); }
+    DICTS.forEach(([name,list,unit])=>{ if(!on.has("d:"+name)) return;
+      const w=sec(A,`${name} 사전 · ${list.length}개`); const cols=el("div","pcols c2"); w.append(cols);
+      const groups=new Map(); list.forEach(t=>{ if(!groups.has(t.ar)) groups.set(t.ar,[]); groups.get(t.ar).push(t); });
+      for(const [ar,ts] of groups){ cols.append(el("div","pdg",ar||"기타"));
+        ts.forEach(t=>{ const c=el("div","pd"); const h=el("div"); h.append(el("span","pn",t.n)); if(t.p) h.append(el("span","pp",t.p)); c.append(h);
+          const dl=el("dl"); CARD_LABELS[kindOf(t)](t).forEach(([k,v])=>{ if(!v||k==="부위"&&v===ar||k==="위치"&&v===ar||k==="구분"&&v===ar||k==="영역"&&v===ar) return; dl.append(el("dt",null,k),el("dd",null,v)); }); c.append(dl);
+          if(typeof POPFIG!=="undefined"&&POPFIG[t.n]){ const f=el("div"); f.innerHTML=POPFIG[t.n].svg; c.append(f); }
+          cols.append(c); }); } });
+    A.append(el("div","pfoot","PT·PR 때리 외워 · 국시 기출 해설을 바탕으로 정리한 내용이에요. 최신 교재·법령과 함께 확인하세요."));
+  }
+  $("dPdfGo").onclick=()=>{ if(!on.size) return; build(); document.body.classList.add("printing"); setTimeout(()=>window.print(),80); };
 })();
 $("qStar").onclick=()=>{ if(!S) return; const r=rec(key(D[S.list[S.i]])); r.s=!r.s; saveST(); setStar($("qStar"),r.s); };
 for(const b of document.querySelectorAll(".tab")) b.onclick=()=>{
