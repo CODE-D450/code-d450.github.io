@@ -2136,8 +2136,8 @@ function dictSection(name,list,unit){
     return L.el;
 }
 const DGROUPS=[
- ["1교시","물리치료 기초 · 진단평가",["d:근육","horm","lamp","d:공중보건","d:특수검사","d:평가 척도","d:소아 반사"]],
- ["2교시","물리치료 중재 · 의료관계법규",["d:신경계 질환","d:보조기·의지","law"]]];
+ ["1교시","물리치료 기초 · 진단평가",["d:근육","horm","lamp","d:보조기·의지","d:공중보건","d:특수검사","d:평가 척도","d:소아 반사"]],
+ ["2교시","물리치료 중재 · 의료관계법규",["d:신경계 질환","law"]]];
 function testBlock(q,ans,picked,kind){
   kind=kind||"t"; if(kind==="p" && q[11]!=="공중보건학") return null;
   const first=testsIn([q[7][ans]],kind), pk=(picked!=null&&picked!==ans)?testsIn([q[7][picked]],kind):[];
