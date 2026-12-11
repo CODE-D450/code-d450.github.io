@@ -252,6 +252,11 @@ label.ck{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:.95rem
 #printArea .agrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2pt 6pt;font-size:9pt;margin-bottom:10pt}
 #printArea .aex{break-inside:avoid;margin:0 0 5pt;font-size:8.4pt}
 
+.dgrp{display:flex;align-items:baseline;gap:10px;margin:22px 0 2px;padding:0 2px 8px;border-bottom:2px solid var(--ink)}
+.dgrp:first-of-type{margin-top:6px}
+.dgrp b{font-size:calc(1.35rem * var(--rf,1));letter-spacing:-.02em}
+.dgrp span{font-size:13px;color:var(--meta)}
+.dpdf-g{flex-basis:100%;font-size:12px;font-weight:700;color:var(--meta);margin:4px 0 -2px}
 .dpdf{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .dpdf-box{width:100%;box-sizing:border-box;background:var(--paper);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .dpdf-box[hidden]{display:none}
@@ -2113,19 +2118,26 @@ function renderDict(){
     if(!hits){ const p=document.createElement("p"); p.className="count"; p.textContent="찾는 항목이 없어요."; L.append(p); }
     return; }
   $("dCount").textContent=`사전 ${DICTS.length}개 · ${total}개 항목 · 눌러서 펼치고, 관련 문제는 바로 풀 수 있어요`;
-  L.append(lawSection());
-  L.append(hormSection());
-  L.append(lampSection());
-  DICTS.forEach(([name,list,unit])=>{
-    const d=document.createElement("details"); d.className="kwdict"; if(DOPEN.has(name)) d.open=true;
+  const SEC={law:lawSection,horm:hormSection,lamp:lampSection};
+  DICTS.forEach(dd=>{ SEC["d:"+dd[0]]=()=>dictSection(...dd); });
+  DGROUPS.forEach(([t,sub,keys])=>{ const h=document.createElement("div"); h.className="dgrp"; const b=document.createElement("b"); b.textContent=t; const sp=document.createElement("span"); sp.textContent=sub; h.append(b,sp); L.append(h);
+    keys.forEach(k=>{ if(SEC[k]) L.append(SEC[k]()); }); });
+}
+function dictSection(name,list,unit){
+    const L={append:x=>{ L.el=x; }};
+    { const d=document.createElement("details"); d.className="kwdict"; if(DOPEN.has(name)) d.open=true;
     const s=document.createElement("summary"); const b=document.createElement("b"); b.textContent=name+" 사전"; const sp=document.createElement("span"); sp.textContent=`${list.length}개 · ${unit}`; s.append(b,sp); d.append(s);
     const body=document.createElement("div"); body.className="kwdict-b"; d.append(body);
     let built=false; const build=()=>{ if(built) return; built=true; const groups=new Map(); list.forEach(t=>{ if(!groups.has(t.ar)) groups.set(t.ar,[]); groups.get(t.ar).push(t); });
       for(const [ar,ts] of groups){ const gl=document.createElement("span"); gl.className="tgl-l"; gl.textContent=ar; body.append(gl); ts.forEach(t=>body.append(dictCard(t,false))); } };
     d.addEventListener("toggle",()=>{ if(d.open){ DOPEN.add(name); build(); } else DOPEN.delete(name); });
     if(d.open) build();
-    L.append(d); });
+    L.append(d); }
+    return L.el;
 }
+const DGROUPS=[
+ ["1교시","물리치료 기초 · 진단평가",["d:근육","horm","lamp","d:공중보건","d:특수검사","d:평가 척도","d:소아 반사"]],
+ ["2교시","물리치료 중재 · 의료관계법규",["d:신경계 질환","d:보조기·의지","law"]]];
 function testBlock(q,ans,picked,kind){
   kind=kind||"t"; if(kind==="p" && q[11]!=="공중보건학") return null;
   const first=testsIn([q[7][ans]],kind), pk=(picked!=null&&picked!==ans)?testsIn([q[7][picked]],kind):[];
@@ -2579,35 +2591,38 @@ $("nPlay").onclick=()=>{const ids=noteList().map(k=>KEYIDX.get(k)); if(ids.lengt
 /* ---------- 때리 외워 PDF ---------- */
 (function(){
   const box=$("dPdfBox"), sel=$("dPdfSel"); if(!box) return;
-  const ITEMS=[["law","의료관계법규 · 누가 하나"],["horm","내분비 · 샘과 호르몬"],["lamp","광선치료등 그림"],...DICTS.map(d=>["d:"+d[0],d[0]+" 사전"])];
+  const LBL={law:"의료관계법규 · 누가 하나",horm:"내분비 · 샘과 호르몬",lamp:"광선치료등 그림"}; DICTS.forEach(d=>LBL["d:"+d[0]]=d[0]+" 사전");
+  const ITEMS=DGROUPS.flatMap(g=>g[2].filter(k=>LBL[k]).map(k=>[k,LBL[k],g[0]]));
   const on=new Set(ITEMS.map(x=>x[0]));
-  const draw=()=>{ sel.textContent=""; ITEMS.forEach(([k,lab])=>{ const b=el("button","tg",lab); b.type="button"; b.setAttribute("aria-pressed",on.has(k)); b.onclick=()=>{ on.has(k)?on.delete(k):on.add(k); draw(); }; sel.append(b); });
+  const draw=()=>{ sel.textContent=""; let lg=""; ITEMS.forEach(([k,lab,g])=>{ if(g!==lg){ lg=g; sel.append(el("span","dpdf-g",g)); } const b=el("button","tg",lab); b.type="button"; b.setAttribute("aria-pressed",on.has(k)); b.onclick=()=>{ on.has(k)?on.delete(k):on.add(k); draw(); }; sel.append(b); });
     $("dPdfAll").textContent= on.size===ITEMS.length?"전체 해제":"전체 선택"; };
   $("dPdf").onclick=()=>{ box.hidden=!box.hidden; $("dPdf").setAttribute("aria-expanded",!box.hidden); if(!box.hidden) draw(); };
   $("dPdfAll").onclick=()=>{ if(on.size===ITEMS.length) on.clear(); else ITEMS.forEach(x=>on.add(x[0])); draw(); };
-  const sec=(A,title)=>{ const w=el("div","pdsec"); w.append(el("div","pdh",title)); A.append(w); return w; };
+  let curG=""; const sec=(A,title)=>{ const w=el("div","pdsec"); w.append(el("div","pdh",(curG?curG+" · ":"")+title)); A.append(w); return w; };
   const table=(head,rows)=>{ const t=el("table","pdt"); const h=el("tr"); head.forEach(x=>h.append(el("th",null,x))); t.append(h);
     rows.forEach(r=>{ const tr=el("tr"); r.forEach(c=>{ const td=el("td"); if(c&&c.nodeType) td.append(c); else td.textContent=c||""; tr.append(td); }); t.append(tr); }); return t; };
   function build(){
     const A=$("printArea"); A.textContent="";
     const d=new Date(), ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;
     const ph=el("div","ph"); ph.append(el("b",null,"PT·PR 때리 외워"), el("span",null,`${ds} · ${on.size}개 사전`)); A.append(ph);
-    if(on.has("law")){ const w=sec(A,"의료관계법규 · 누가 하나");
+    const PART={};
+    PART.law=()=>{ const w=sec(A,"의료관계법규 · 누가 하나");
       const rows=[]; LAWR.forEach(([who,sub,it])=>it.forEach(([txt,lw,yr])=>rows.push([who,txt,LAWN[lw]||lw,yr?yr+"회":""])));
-      w.append(table(["권한자","내용","법","기출"],rows)); }
-    if(on.has("horm")){ const w=sec(A,"내분비 · 샘과 호르몬");
+      w.append(table(["권한자","내용","법","기출"],rows)); };
+    PART.horm=()=>{ const w=sec(A,"내분비 · 샘과 호르몬");
       const rows=[]; HORM.forEach(([g,s2,it])=>it.forEach(x=>rows.push([g,x[0],x[1],x[2],x[3],x[4]?x[4]+"회":""])));
       w.append(table(["샘","호르몬","표적","작용","포인트","기출"],rows));
-      if(typeof HORMP!=="undefined"){ w.append(el("div","pdg","헷갈리는 짝")); w.append(table(["A","","B",""],HORMP.map(r=>[r[0],r[1],r[2],r[3]]))); } }
-    if(on.has("lamp")){ const w=sec(A,"광선치료 · 자외선등 vs 적외선등"); const i=el("img","pdimg"); i.src=LAMPIMG; i.alt="광선치료등 비교"; w.append(i); }
-    DICTS.forEach(([name,list,unit])=>{ if(!on.has("d:"+name)) return;
+      if(typeof HORMP!=="undefined"){ w.append(el("div","pdg","헷갈리는 짝")); w.append(table(["A","","B",""],HORMP.map(r=>[r[0],r[1],r[2],r[3]]))); } };
+    PART.lamp=()=>{ const w=sec(A,"광선치료 · 자외선등 vs 적외선등"); const i=el("img","pdimg"); i.src=LAMPIMG; i.alt="광선치료등 비교"; w.append(i); };
+    DICTS.forEach(([name,list,unit])=>{ PART["d:"+name]=()=>{
       const w=sec(A,`${name} 사전 · ${list.length}개`); const cols=el("div","pcols c2"); w.append(cols);
       const groups=new Map(); list.forEach(t=>{ if(!groups.has(t.ar)) groups.set(t.ar,[]); groups.get(t.ar).push(t); });
       for(const [ar,ts] of groups){ cols.append(el("div","pdg",ar||"기타"));
         ts.forEach(t=>{ const c=el("div","pd"); const h=el("div"); h.append(el("span","pn",t.n)); if(t.p) h.append(el("span","pp",t.p)); c.append(h);
           const dl=el("dl"); CARD_LABELS[kindOf(t)](t).forEach(([k,v])=>{ if(!v||k==="부위"&&v===ar||k==="위치"&&v===ar||k==="구분"&&v===ar||k==="영역"&&v===ar) return; dl.append(el("dt",null,k),el("dd",null,v)); }); c.append(dl);
           if(typeof POPFIG!=="undefined"&&POPFIG[t.n]){ const f=el("div"); f.innerHTML=POPFIG[t.n].svg; c.append(f); }
-          cols.append(c); }); } });
+          cols.append(c); }); } }; });
+    ITEMS.forEach(([k,,g])=>{ if(!on.has(k)) return; curG=g; PART[k](); }); curG="";
     A.append(el("div","pfoot","PT·PR 때리 외워 · 국시 기출 해설을 바탕으로 정리한 내용이에요. 최신 교재·법령과 함께 확인하세요."));
   }
   $("dPdfGo").onclick=()=>{ if(!on.size) return; build(); document.body.classList.add("printing"); setTimeout(()=>window.print(),80); };
