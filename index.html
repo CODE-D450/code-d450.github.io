@@ -2881,15 +2881,16 @@ $("nPlay").onclick=()=>{const ids=noteList().map(k=>KEYIDX.get(k)); if(ids.lengt
 /* ---------- 별표 문제 인쇄 ---------- */
 (function(){
   const SORD={basic:0,eval:1,interv:2,law:3};
+  const SUBI=q=>{ const i=(SUBORDER[q[3]]||[]).indexOf(q[11]); return i<0?99:i; };
   const starKeys=()=>Object.keys(ST.q).filter(k=>KEYIDX.has(k)&&ST.q[k].s&&(nSes==="all"||D[KEYIDX.get(k)][1]===nSes)).sort((a,b)=>{ const qa=D[KEYIDX.get(a)], qb=D[KEYIDX.get(b)];
-    return (+qa[1]-+qb[1])||(SORD[qa[3]]-SORD[qb[3]])||(+qa[0]-+qb[0])||(+qa[1]-+qb[1])||(+qa[2]-+qb[2]); });
+    return (+qa[1]-+qb[1])||(SORD[qa[3]]-SORD[qb[3]])||(SUBI(qa)-SUBI(qb))||(+qa[0]-+qb[0])||(+qa[1]-+qb[1])||(+qa[2]-+qb[2]); });
   const sync=()=>{ const n=starKeys().length, b=$("nPrint"); b.disabled=!n; b.textContent=n?`별표 문제 인쇄 (${n})`:"별표 문제 인쇄"; };
   window.__prSync=sync;
   const pick=id=>[...document.querySelectorAll("#"+id+" .tg")];
   pick("prMode").forEach(b=>b.onclick=()=>pick("prMode").forEach(x=>x.setAttribute("aria-pressed",x===b)));
   pick("prOpt").forEach(b=>b.onclick=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"));
   const on=v=>document.querySelector('#prOpt .tg[data-v="'+v+'"]').getAttribute("aria-pressed")==="true";
-  const open=()=>{ $("prCount").textContent=`${nSes==="all"?"":nSes+"교시 "}별표한 문제 ${starKeys().length}개를 교시 → 과목 → 회차 순으로 정리해요.`; $("prShade").hidden=false; $("prSheet").hidden=false; $("prGo").focus(); };
+  const open=()=>{ $("prCount").textContent=`${nSes==="all"?"":nSes+"교시 "}별표한 문제 ${starKeys().length}개를 교시 → 과목 → 세부 과목끼리 묶어 회차 순으로 정리해요.`; $("prShade").hidden=false; $("prSheet").hidden=false; $("prGo").focus(); };
   const close=()=>{ $("prShade").hidden=true; $("prSheet").hidden=true; $("nPrint").focus(); };
   $("nPrint").onclick=open; $("prClose").onclick=close; $("prShade").onclick=close;
   $("prSheet").addEventListener("keydown",e=>{ if(e.key==="Escape"){ e.stopPropagation(); close(); } });
@@ -2901,7 +2902,7 @@ $("nPlay").onclick=()=>{const ids=noteList().map(k=>KEYIDX.get(k)); if(ids.lengt
     const cols=el("div","pcols"+(on("col2")?" c2":"")); A.append(cols);
     let cur=null; const ans=[];
     ks.forEach((k,i)=>{ const q=D[KEYIDX.get(k)], r=ST.q[k], [y,ses,n,sub,stem,box,tbl,opts,a]=q;
-      if(cur!==sub){ cur=sub; cols.append(el("div","psub",`${SUBJ[sub][0]} · ${SUBJ[sub][1]}`)); }
+      const gk=ses+"|"+sub+"|"+(q[11]||""); if(cur!==gk){ cur=gk; const cnt=ks.filter(x=>{const z=D[KEYIDX.get(x)]; return z[1]===ses&&z[3]===sub&&(z[11]||"")===(q[11]||"");}).length; cols.append(el("div","psub",`${q[11]||SUBJ[sub][0]} · ${SUBJ[sub][0]} · ${ses}교시 · ${cnt}문항`)); }
       const w=el("div","pq");
       w.append(el("div","src",`${YEARS[y]} ${ses}교시 ${n}번 · ${q[11]||SUBJ[sub][0]}`+(r.w?` · 틀린 횟수 ${r.w}`:"")));
       const st=el("p","st"); st.append(el("i",null,(i+1)+"."), document.createTextNode(stem)); w.append(st);
