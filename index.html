@@ -2384,7 +2384,9 @@ const FINAL=new Set(["51","52","53"]); // 최종답안이 나온 회차 (54회�
 const isOT=y=>String(y).startsWith("OT");
 const HIDE={S:["sport","스포츠물리치료학 강의자료 기반 AI 예상문제","스포츠물리 기말 예상"],E:["elec","전기광선치료학2 2025 기말고사 · AI 풀이(교수님 정답 아님)","전기치료 기말"]};
 const HIDS=new Set(Object.values(HIDE).map(h=>h[0]));
-const isSP=(y,ses)=>!!HIDE[ses]; // 스포츠물리 기말 예상문제 (2019 아래 숨김)
+const isSP=(y,ses)=>!!HIDE[ses];
+const hidOK=()=>selY.size===1&&selY.has("47"); // 숨김 과목은 2019년만 골랐을 때만 보임
+const subVis=s=>!HIDS.has(s)||hidOK(); // 스포츠물리 기말 예상문제 (2019 아래 숨김)
 const ylab=y=>isOT(y)?"2026 작업치료":YEARS[y].split(" ")[0]+"년";
 const examN=y=>isOT(y)?"작업치료사":"물리치료사";
 const SUBJ = {basic:["물리치료 기초","1교시","--c-basic"],eval:["물리치료 진단평가","1교시","--c-eval"],interv:["물리치료 중재","2교시","--c-interv"],law:["의료관계법규","2교시","--c-law"],sport:["스포츠물리치료학","기말 예상","--c-interv"],elec:["전기광선치료학 기말","기말","--c-basic"]};
@@ -2470,26 +2472,27 @@ function qText(i){ if(!QTX) QTX=D.map(q=>TNorm([q[4],...(q[5]||[]),...((q[6]||[]
 const SKIP_KEY="ptq-skipdone";
 function skipOn(){ const c=$("skipDone"); return !!(c&&c.checked); }
 const isDone=i=>{ const r=ST.q[key(D[i])]; return !!(r&&r.a>0); };
-function selAll(){ return D.map((q,i)=>i).filter(i=>selY.has(D[i][0])&&selS.has(D[i][3])&&selSub.has(D[i][11])); }
+function selAll(){ return D.map((q,i)=>i).filter(i=>selY.has(D[i][0])&&selS.has(D[i][3])&&subVis(D[i][3])&&selSub.has(D[i][11])); }
 function selPool(){ const a=selAll(); return skipOn()? a.filter(i=>!isDone(i)) : a; }
-function pool(){const terms=kwTerms(); if(terms.length){ const ents=testsByKeyword($("kwIn").value||""); return D.map((q,i)=>i).filter(i=>kwHit(i,terms)||ents.some(t=>inScope(t,i)&&DRE.get(t).test(qText(i)))); } return D.map((q,i)=>i).filter(i=>selY.has(D[i][0])&&selS.has(D[i][3])&&selSub.has(D[i][11]))}
+function pool(){const terms=kwTerms(); if(terms.length){ const ents=testsByKeyword($("kwIn").value||""); return D.map((q,i)=>i).filter(i=>kwHit(i,terms)||ents.some(t=>inScope(t,i)&&DRE.get(t).test(qText(i)))); } return D.map((q,i)=>i).filter(i=>selY.has(D[i][0])&&selS.has(D[i][3])&&subVis(D[i][3])&&selSub.has(D[i][11]))}
 function renderHome(){
   const yc=$("yearChips"); yc.textContent="";
   const allY = selY.size===Object.keys(YEARS).length;
   $("yAll").textContent = allY? "전체 해제":"전체 선택";
   $("sAll").textContent = Object.keys(SUBJ).filter(x=>!HIDS.has(x)).every(x=>selS.has(x))? "전체 해제":"전체 선택";
   for(const y of Object.keys(YEARS).reverse()){
-    const n=D.filter(q=>q[0]===y&&(!HIDS.has(q[3])||selS.has(q[3]))).length;
+    const n=D.filter(q=>q[0]===y&&!HIDS.has(q[3])).length;
     yc.append(chip(ylab(y), n, selY.has(y), null, ()=>{ selY.has(y)?selY.delete(y):selY.add(y) }));
   }
   const sc=$("subjChips"); sc.textContent="";
   for(const s of Object.keys(SUBJ)){
+    if(!subVis(s)) continue;
     const n=D.filter(q=>q[3]===s&&selY.has(q[0])).length;
     sc.append(chip(SUBJ[s][0], n, selS.has(s), SUBJ[s][2], ()=>{ if(selS.has(s)){selS.delete(s)} else {selS.add(s); SUBORDER[s].forEach(x=>selSub.add(x))} }));
   }
   const sb=$("subChips"); sb.textContent=""; let any=false;
   for(const s of Object.keys(SUBJ)){
-    if(!selS.has(s)) continue; any=true;
+    if(!selS.has(s)||!subVis(s)) continue; any=true;
     const wrap=document.createElement("div"); wrap.style.cssText="display:flex;flex-direction:column;gap:6px";
     const h=document.createElement("span"); h.className="src"; h.textContent=SUBJ[s][0]; wrap.append(h);
     const cc=document.createElement("div"); cc.className="chips";
@@ -2500,7 +2503,7 @@ function renderHome(){
     wrap.append(cc); sb.append(wrap);
   }
   $("subPanel").hidden=!any;
-  const yk=Object.keys(YEARS), sk=Object.keys(SUBJ), subAllList=Object.keys(SUBJ).filter(x=>selS.has(x)).flatMap(x=>SUBORDER[x]);
+  const yk=Object.keys(YEARS), sk=Object.keys(SUBJ).filter(subVis), subAllList=Object.keys(SUBJ).filter(x=>selS.has(x)&&subVis(x)).flatMap(x=>SUBORDER[x]);
   const nY=yk.filter(y=>selY.has(y)).length, nS=sk.filter(x=>selS.has(x)).length, nSub=subAllList.filter(x=>selSub.has(x)).length;
   $("sumY").textContent = nY===yk.length?"전체 연도":nY===0?"선택 안 함":nY<=2?yk.filter(y=>selY.has(y)).reverse().map(ylab).join(", "):`${nY}개 연도`;
   $("sumS").textContent = nS===sk.length?"전체 과목":nS===0?"선택 안 함":nS<=2?sk.filter(x=>selS.has(x)).map(x=>SUBJ[x][0]).join(", "):`${nS}개 과목`;
@@ -2696,8 +2699,8 @@ function renderStats(){
     }};
   acc($("accSubj"), Object.keys(SUBJ).map(s=>[SUBJ[s][0],q=>q[3]===s]));
   const AS=$("accSub"); AS.textContent="";
-  for(const s of Object.keys(SUBJ)){ const h=el("span","src",SUBJ[s][0]); const b=el("div","acc"); AS.append(h,b); acc(b, SUBORDER[s].map(x=>[x,q=>q[11]===x])); }
-  acc($("accYear"), Object.keys(YEARS).reverse().map(y=>[YEARS[y],q=>q[0]===y]));
+  for(const s of Object.keys(SUBJ).filter(x=>!HIDS.has(x))){ const h=el("span","src",SUBJ[s][0]); const b=el("div","acc"); AS.append(h,b); acc(b, SUBORDER[s].map(x=>[x,q=>q[11]===x])); }
+  acc($("accYear"), Object.keys(YEARS).reverse().map(y=>[YEARS[y],q=>q[0]===y&&!HIDS.has(q[3])]));
 }
 $("segP").onclick=()=>{segMode="P"; renderStats()};
 $("segS").onclick=()=>{segMode="S"; renderStats()};
@@ -2827,13 +2830,13 @@ function renderNotes(){
 
 /* ---------- 시험 전 점검: 학습 기록 분석 ---------- */
 function finalPrio(){ const out=[];
-  for(const k of Object.keys(ST.q)){ if(!KEYIDX.has(k)) continue; const r=ST.q[k];
+  for(const k of Object.keys(ST.q)){ if(!KEYIDX.has(k)||HIDS.has(D[KEYIDX.get(k)][3])) continue; const r=ST.q[k];
     const now=wrong.has(k), shaky=!now&&r.w>0&&(r.b||0)<=2;
     const sc=(now?3:0)+Math.min(r.w||0,3)*1.5+(r.s?2:0)+(shaky?1:0);
     if(sc>0) out.push({k,i:KEYIDX.get(k),sc,now,shaky,star:!!r.s,w:r.w||0}); }
   return out.sort((a,b)=>b.sc-a.sc||b.w-a.w); }
 function finalSubs(){ const M=new Map();
-  D.forEach((q,i)=>{ const sb=q[11]||SUBJ[q[3]][0]; const m=M.get(sb)||{sb,n:0,seen:0,A:0,W:0,idx:[]}; m.n++; m.idx.push(i);
+  D.forEach((q,i)=>{ if(HIDS.has(q[3])) return; const sb=q[11]||SUBJ[q[3]][0]; const m=M.get(sb)||{sb,n:0,seen:0,A:0,W:0,idx:[]}; m.n++; m.idx.push(i);
     const r=ST.q[key(q)]; if(r&&r.a){ m.seen++; m.A+=r.a; m.W+=r.w||0; } M.set(sb,m); });
   return [...M.values()].map(m=>({...m,acc:m.A?1-m.W/m.A:null,cov:m.seen/m.n})); }
 function renderFinal(){
